@@ -2768,3 +2768,436 @@
   transform: translateY(-1px);
 }
 
+
+/* =========================================================
+   FLIPKART-STYLE TOP ADVERTISING CAROUSEL
+   ========================================================= */
+.fk-banner-section {
+  width: 100%;
+  background: #f1f5f9;
+  padding: 14px 20px 14px;
+}
+
+.fk-carousel-container {
+  position: relative;
+  max-width: 1280px;
+  margin: 0 auto;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+  background: #0f172a;
+}
+
+.fk-carousel-track {
+  display: flex;
+  width: 100%;
+  transition: transform 0.55s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+.fk-carousel-slide {
+  position: relative;
+  min-width: 100%;
+  aspect-ratio: 16 / 5;
+  cursor: pointer;
+  overflow: hidden;
+  user-select: none;
+}
+
+.fk-slide-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.fk-slide-overlay-card {
+  position: absolute;
+  left: 48px;
+  top: 50%;
+  transform: translateY(-50%);
+  max-width: 52%;
+  background: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(8px);
+  padding: 20px 24px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+}
+
+.fk-slide-badge {
+  display: inline-block;
+  background: #ffe500;
+  color: #0f172a;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  padding: 4px 10px;
+  border-radius: 999px;
+  margin-bottom: 8px;
+}
+
+.fk-slide-title {
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.2;
+  margin-bottom: 6px;
+}
+
+.fk-slide-subtitle {
+  font-size: 14px;
+  color: #e2e8f0;
+  line-height: 1.4;
+}
+
+.fk-slide-cta-pill {
+  position: absolute;
+  right: 22px;
+  bottom: 18px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.94);
+  color: #0f172a;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 8px 16px;
+  border-radius: 999px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.fk-carousel-slide:hover .fk-slide-cta-pill {
+  background: #ffe500;
+  transform: translateY(-2px);
+}
+
+/* Flipkart-style rectangular side navigation arrows */
+.fk-nav-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 38px;
+  height: 76px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #0f172a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+  z-index: 6;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.fk-nav-arrow:hover {
+  background: #ffffff;
+}
+
+.fk-nav-arrow.prev {
+  left: 0;
+  border-radius: 0 8px 8px 0;
+}
+
+.fk-nav-arrow.next {
+  right: 0;
+  border-radius: 8px 0 0 8px;
+}
+
+.fk-dots-bar {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(4px);
+  padding: 5px 10px;
+  border-radius: 999px;
+  z-index: 6;
+}
+
+.fk-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.55);
+  transition: all 0.25s ease;
+}
+
+.fk-dot.active {
+  width: 24px;
+  background: #ffffff;
+}
+
+.fk-manage-ads-btn {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 7;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.85);
+  color: #ffe500;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1px solid rgba(255, 229, 0, 0.45);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+.fk-manage-ads-btn:hover {
+  background: #0f172a;
+  transform: translateY(-1px);
+}
+
+.fk-manage-ads-btn.inline {
+  position: static;
+}
+
+.fk-banner-empty-owner {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 18px 20px;
+  background: #ffffff;
+  border: 1.5px dashed #cbd5e1;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  color: #334155;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .fk-carousel-slide {
+    aspect-ratio: 16 / 6;
+  }
+  .fk-nav-arrow {
+    width: 30px;
+    height: 54px;
+  }
+  .fk-slide-overlay-card {
+    left: 20px;
+    max-width: 68%;
+    padding: 12px 16px;
+  }
+  .fk-slide-title {
+    font-size: 17px;
+  }
+  .fk-slide-subtitle {
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 640px) {
+  .fk-banner-section {
+    padding: 10px 10px 10px;
+  }
+  .fk-carousel-container {
+    border-radius: 10px;
+  }
+  .fk-carousel-slide {
+    aspect-ratio: 16 / 7;
+  }
+  .fk-nav-arrow {
+    width: 26px;
+    height: 44px;
+  }
+  .fk-slide-cta-pill {
+    right: 10px;
+    bottom: 10px;
+    padding: 5px 10px;
+    font-size: 11px;
+  }
+  .fk-dots-bar {
+    bottom: 8px;
+    padding: 4px 8px;
+  }
+  .fk-dot {
+    width: 6px;
+    height: 6px;
+  }
+  .fk-dot.active {
+    width: 18px;
+  }
+}
+
+/* =========================================================
+   OWNER ADMIN BANNER MANAGER STYLES
+   ========================================================= */
+.admin-section-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 10px;
+  padding: 4px;
+  background: #f1f5f9;
+  border-radius: 999px;
+}
+
+.admin-section-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #475569;
+  transition: all 0.2s ease;
+}
+
+.admin-section-tab.active {
+  background: #0f172a;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.2);
+}
+
+.admin-banners-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 16px;
+}
+
+.admin-banner-card {
+  background: #ffffff;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--shadow-sm);
+}
+
+.admin-banner-card.inactive {
+  opacity: 0.7;
+}
+
+.admin-banner-thumb-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 5;
+  background: #0f172a;
+  overflow: hidden;
+}
+
+.admin-banner-thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.admin-banner-order {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  background: rgba(15, 23, 42, 0.85);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.admin-banner-status {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+
+.admin-banner-status.live {
+  background: #10b981;
+  color: #ffffff;
+}
+
+.admin-banner-status.paused {
+  background: #64748b;
+  color: #ffffff;
+}
+
+.admin-banner-card-body {
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+}
+
+.admin-banner-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.admin-banner-meta {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.admin-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 6px;
+}
+
+.btn-banner-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: #f1f5f9;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 600;
+  margin-right: auto;
+}
+
+.btn-banner-toggle:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+.banner-preview-box {
+  margin-top: 12px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--border-light);
+  aspect-ratio: 16 / 5;
+  background: #0f172a;
+}
+
+.banner-preview-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.banner-checkbox-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  padding-top: 4px;
+}
+
+.banner-checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
+  cursor: pointer;
+}

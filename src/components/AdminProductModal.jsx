@@ -15,11 +15,13 @@ import {
   Package,
   Layers,
   ArrowLeft,
-  ShieldCheck
+  ShieldCheck,
+  Megaphone
 } from 'lucide-react';
 import { useProducts } from '../context/ProductContext';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from './Toast';
+import AdminBannerSection from './AdminBannerSection';
 
 export default function AdminProductModal() {
   const {
@@ -31,6 +33,8 @@ export default function AdminProductModal() {
     resetToDefaultProducts,
     isAdminOpen,
     adminEditingProduct,
+    adminSection,
+    setAdminSection,
     closeAdmin
   } = useProducts();
 
@@ -116,25 +120,6 @@ export default function AdminProductModal() {
     setErrors({});
     setActiveTab('form');
   }
-
-  const handleVerifyPin = (e) => {
-    e.preventDefault();
-    setPinError('');
-
-    if (!pinInput) {
-      setPinError('Please enter owner access PIN');
-      return;
-    }
-
-    const success = verifyOwnerPin(pinInput);
-    if (success) {
-      addToast('Owner access verified successfully!', 'success');
-      setPinInput('');
-      setPinError('');
-    } else {
-      setPinError('Incorrect owner PIN. Please try again.');
-    }
-  };
 
   const handleOpenAddForm = () => {
     resetForm();
@@ -323,20 +308,46 @@ export default function AdminProductModal() {
               <ShieldCheck size={18} />
               <span>Owner Panel</span>
             </div>
-            <h3 className="admin-modal-title">Product Management System</h3>
+            <h3 className="admin-modal-title">
+              {adminSection === 'banners' ? 'Advertising Banner Manager' : 'Product Management System'}
+            </h3>
+            <div className="admin-section-tabs" role="tablist">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={adminSection === 'products'}
+                className={`admin-section-tab ${adminSection === 'products' ? 'active' : ''}`}
+                onClick={() => setAdminSection('products')}
+              >
+                <Package size={14} />
+                <span>Products</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={adminSection === 'banners'}
+                className={`admin-section-tab ${adminSection === 'banners' ? 'active' : ''}`}
+                onClick={() => setAdminSection('banners')}
+              >
+                <Megaphone size={14} />
+                <span>Ad Banners</span>
+              </button>
+            </div>
           </div>
 
           <div className="admin-header-actions">
-            {activeTab === 'list' ? (
-              <button className="btn-admin-add-new" onClick={handleOpenAddForm}>
-                <Plus size={16} />
-                <span>Add Product</span>
-              </button>
-            ) : (
-              <button className="btn-admin-back" onClick={() => setActiveTab('list')}>
-                <ArrowLeft size={16} />
-                <span>Back to Catalog</span>
-              </button>
+            {adminSection === 'products' && (
+              activeTab === 'list' ? (
+                <button className="btn-admin-add-new" onClick={handleOpenAddForm}>
+                  <Plus size={16} />
+                  <span>Add Product</span>
+                </button>
+              ) : (
+                <button className="btn-admin-back" onClick={() => setActiveTab('list')}>
+                  <ArrowLeft size={16} />
+                  <span>Back to Catalog</span>
+                </button>
+              )
             )}
 
             <button className="modal-close-btn" onClick={closeAdmin} aria-label="Close admin">
@@ -345,6 +356,11 @@ export default function AdminProductModal() {
           </div>
         </div>
 
+        {/* SECTION: ADVERTISING BANNERS */}
+        {adminSection === 'banners' ? (
+          <AdminBannerSection onClose={closeAdmin} />
+        ) : (
+        <>
         {/* TAB 1: PRODUCT LIST & MANAGEMENT DASHBOARD */}
         {activeTab === 'list' && (
           <div className="admin-body-list">
@@ -820,6 +836,8 @@ export default function AdminProductModal() {
               </button>
             </div>
           </form>
+        )}
+        </>
         )}
       </div>
     </div>

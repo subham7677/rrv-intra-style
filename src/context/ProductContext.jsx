@@ -83,6 +83,7 @@ export function ProductProvider({ children }) {
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [isAdminOpen, setIsAdminOpen] = useState(false);
   const [adminEditingProduct, setAdminEditingProduct] = useState(null);
+  const [adminSection, setAdminSection] = useState('products');
   const [catalogReady, setCatalogReady] = useState(false);
   const localSeedRef = React.useRef(products);
 
@@ -296,14 +297,16 @@ export function ProductProvider({ children }) {
     setSelectedProduct(null);
   };
 
-  const openAdmin = (productToEdit = null) => {
+  const openAdmin = (productToEdit = null, section = 'products') => {
     setAdminEditingProduct(productToEdit);
+    setAdminSection(section);
     setIsAdminOpen(true);
   };
 
   const closeAdmin = () => {
     setIsAdminOpen(false);
     setAdminEditingProduct(null);
+    setAdminSection('products');
   };
 
   const value = {
@@ -319,6 +322,8 @@ export function ProductProvider({ children }) {
     closeProductDetail,
     isAdminOpen,
     adminEditingProduct,
+    adminSection,
+    setAdminSection,
     openAdmin,
     closeAdmin
   };

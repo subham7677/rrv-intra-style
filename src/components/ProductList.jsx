@@ -4,11 +4,17 @@ import ProductCard from './ProductCard';
 import { useProducts } from '../context/ProductContext';
 import { useAuth } from '../context/AuthContext';
 
-export default function ProductList({ onRequireAuth }) {
+export default function ProductList({ onRequireAuth, selectedCategory: controlledCategory, onSelectCategory }) {
   const { products, categories, openAdmin } = useProducts();
   const { isOwner } = useAuth();
-  const [selectedCategory, setSelectedCategory] = useState('All');
+  const [internalCategory, setInternalCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
+
+  const selectedCategory = controlledCategory !== undefined ? controlledCategory : internalCategory;
+  const setSelectedCategory = (cat) => {
+    setInternalCategory(cat);
+    if (onSelectCategory) onSelectCategory(cat);
+  };
 
   const filteredProducts = products.filter((product) => {
     const matchesCategory =
@@ -22,7 +28,7 @@ export default function ProductList({ onRequireAuth }) {
   });
 
   return (
-    <main className="product-section">
+    <main id="products-gallery" className="product-section">
       {/* SECTION HEADER & SEARCH */}
       <div className="section-header-row">
         <div className="section-title-wrap">

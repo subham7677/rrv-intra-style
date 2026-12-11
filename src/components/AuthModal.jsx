@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, Mail, Lock, LogIn, UserPlus, KeyRound, Loader2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from './Toast';
@@ -13,6 +13,13 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login' }) {
 
   const { login, signup, forgotPassword } = useAuth();
   const { addToast } = useToast();
+
+  useEffect(() => {
+    if (isOpen) {
+      setMode(initialMode);
+      setError('');
+    }
+  }, [isOpen, initialMode]);
 
   if (!isOpen) return null;
 

@@ -2,9 +2,11 @@ import React, { useState } from 'react';
 import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
 import { HistoryProvider } from './context/HistoryContext';
-import { ProductProvider } from './context/ProductContext';
+import { ProductProvider, useProducts } from './context/ProductContext';
+import { OfferProvider } from './context/OfferContext';
 import { ToastProvider } from './components/Toast';
 import Header from './components/Header';
+import PromoBannerCarousel from './components/PromoBannerCarousel';
 import ProductList from './components/ProductList';
 import ProductDetailModal from './components/ProductDetailModal';
 import AdminProductModal from './components/AdminProductModal';
@@ -19,6 +21,8 @@ function MainApp() {
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [authModal, setAuthModal] = useState({ isOpen: false, mode: 'login' });
+  const [selectedCategory, setSelectedCategory] = useState('All');
+  const { openAdmin } = useProducts();
 
   const handleOpenAuth = (mode = 'login') => {
     setAuthModal({ isOpen: true, mode });
@@ -41,7 +45,13 @@ function MainApp() {
         onOpenHistory={() => setIsHistoryOpen(true)}
       />
 
-      {/* HERO / PROMO STRIP */}
+      {/* TOP FLIPKART-STYLE ADVERTISING BANNER CAROUSEL */}
+      <PromoBannerCarousel
+        onSelectCategory={setSelectedCategory}
+        onManageAds={() => openAdmin(null, 'banners')}
+      />
+
+      {/* HERO / PROMO ASSURANCE STRIP */}
       <section className="promo-banner-strip">
         <div className="promo-container">
           <div className="promo-item">
@@ -64,7 +74,11 @@ function MainApp() {
       </section>
 
       {/* PRODUCTS GALLERY */}
-      <ProductList onRequireAuth={handleOpenAuth} />
+      <ProductList
+        onRequireAuth={handleOpenAuth}
+        selectedCategory={selectedCategory}
+        onSelectCategory={setSelectedCategory}
+      />
 
       {/* FOOTER */}
       <Footer onScrollToTop={scrollToTop} />
@@ -98,13 +112,15 @@ export default function App() {
   return (
     <AuthProvider>
       <ProductProvider>
-        <CartProvider>
-          <HistoryProvider>
-            <ToastProvider>
-              <MainApp />
-            </ToastProvider>
-          </HistoryProvider>
-        </CartProvider>
+        <OfferProvider>
+          <CartProvider>
+            <HistoryProvider>
+              <ToastProvider>
+                <MainApp />
+              </ToastProvider>
+            </HistoryProvider>
+          </CartProvider>
+        </OfferProvider>
       </ProductProvider>
     </AuthProvider>
   );
