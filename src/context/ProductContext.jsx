@@ -10,6 +10,7 @@ import {
 import { ref, uploadString, getDownloadURL } from 'firebase/storage';
 import { db, storage } from '../firebase';
 import { PRODUCTS as DEFAULT_PRODUCTS, CATEGORIES as DEFAULT_CATEGORIES } from '../data/products';
+import { compressDataUrl } from '../utils/imageUtils';
 
 const ProductContext = createContext();
 
@@ -23,6 +24,7 @@ export function useProducts() {
 
 const STORAGE_KEY = 'rrv_products_v1';
 const COLLECTION = 'catalog_products';
+const STORAGE_UPLOAD_TIMEOUT_MS = 4500;
 
 function toFirestoreProduct(product) {
   return {
@@ -43,10 +45,22 @@ function toFirestoreProduct(product) {
   };
 }
 
-function hasInlineImages(products) {
-  return products.some((p) =>
-    (p.images || []).some((img) => typeof img === 'string' && img.startsWith('data:'))
-  );
+async function uploadToStorageWithFallback(path, dataUrl) {
+  const compressed = await compressDataUrl(dataUrl, 760, 0.72);
+  try {
+    const storageRef = ref(storage, path);
+    const uploadPromise = uploadString(storageRef, compressed, 'data_url').then(() =>
+      getDownloadURL(storageRef)
+    );
+    const timeoutPromise = new Promise((_, reject) =>
+      setTimeout(() => reject(new Error('Storage upload timed out')), STORAGE_UPLOAD_TIMEOUT_MS)
+    );
+    return await Promise.race([uploadPromise, timeoutPromise]);
+  } catch (e) {
+    // Firebase Storage may be disabled (Spark plan / 404 / rules); fall back to compressed inline JPEG for Firestore
+    console.warn('Firebase Storage unavailable, using compressed image fallback:', e?.message || e);
+    return compressed;
+  }
 }
 
 async function persistImages(productId, images) {
@@ -54,14 +68,21 @@ async function persistImages(productId, images) {
   for (let i = 0; i < images.length; i += 1) {
     const img = images[i];
     if (typeof img === 'string' && img.startsWith('data:')) {
-      const storageRef = ref(storage, `products/${productId}/${i}-${Date.now()}`);
-      await uploadString(storageRef, img, 'data_url');
-      next.push(await getDownloadURL(storageRef));
+      next.push(await uploadToStorageWithFallback(`products/${productId}/${i}-${Date.now()}`, img));
     } else {
       next.push(img);
     }
   }
   return next;
+}
+
+function formatFirestoreError(err, actionLabel = 'publish') {
+  const msg = String(err?.message || '');
+  const code = String(err?.code || '');
+  if (code === 'permission-denied' || msg.includes('Permission denied') || msg.includes('PERMISSION_DENIED')) {
+    return `Saved on this device only. Enable Cloud Firestore (test mode) in Firebase Console (rrv-login) to ${actionLabel} for all customers.`;
+  }
+  return `Saved on this device only (${msg || 'Firebase sync failed'}). Check Firestore setup in Firebase Console.`;
 }
 
 export function ProductProvider({ children }) {
@@ -85,7 +106,13 @@ export function ProductProvider({ children }) {
   const [adminEditingProduct, setAdminEditingProduct] = useState(null);
   const [adminSection, setAdminSection] = useState('products');
   const [catalogReady, setCatalogReady] = useState(false);
+  const [cloudSyncStatus, setCloudSyncStatus] = useState('connecting');
+  const [cloudSyncError, setCloudSyncError] = useState(null);
   const localSeedRef = React.useRef(products);
+
+  useEffect(() => {
+    localSeedRef.current = products;
+  }, [products]);
 
   useEffect(() => {
     let didSeed = false;
@@ -94,6 +121,9 @@ export function ProductProvider({ children }) {
     const unsub = onSnapshot(
       colRef,
       async (snap) => {
+        setCloudSyncStatus('connected');
+        setCloudSyncError(null);
+
         if (snap.empty) {
           if (didSeed) {
             setCatalogReady(true);
@@ -113,6 +143,8 @@ export function ProductProvider({ children }) {
             await batch.commit();
           } catch (e) {
             console.error('Failed to seed product catalog:', e);
+            setCloudSyncStatus('error');
+            setCloudSyncError(e?.message || 'Could not seed cloud catalog');
             setCatalogReady(true);
           }
           return;
@@ -128,6 +160,8 @@ export function ProductProvider({ children }) {
       },
       (err) => {
         console.error('Failed to sync product catalog:', err);
+        setCloudSyncStatus('error');
+        setCloudSyncError(err?.message || err?.code || 'Cloud Firestore unavailable');
         setCatalogReady(true);
       }
     );
@@ -136,7 +170,6 @@ export function ProductProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    if (hasInlineImages(products)) return;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(products));
     } catch (e) {
@@ -186,19 +219,25 @@ export function ProductProvider({ children }) {
       createdAt: new Date().toISOString()
     });
 
-    setProducts((prev) => [newProduct, ...prev]);
+    const images = await persistImages(newProduct.id, newProduct.images);
+    const published = { ...newProduct, images };
+    setProducts((prev) => [published, ...prev]);
+
+    const payloadBytes = JSON.stringify(published).length;
+    if (payloadBytes > 950000) {
+      throw new Error('Product images are too large for a single cloud record. Please upload fewer photos or paste image URLs.');
+    }
 
     try {
-      const images = await persistImages(newProduct.id, newProduct.images);
-      const published = { ...newProduct, images };
-      await setDoc(doc(db, COLLECTION, newProduct.id), published);
-      setProducts((prev) => prev.map((p) => (p.id === newProduct.id ? published : p)));
+      await setDoc(doc(db, COLLECTION, published.id), published);
+      setCloudSyncStatus('connected');
+      setCloudSyncError(null);
       return published;
     } catch (e) {
       console.error('Failed to publish product:', e);
-      throw new Error(
-        'Product saved on this device only. Enable Cloud Firestore and Storage (test mode) in Firebase so customers can see it.'
-      );
+      setCloudSyncStatus('error');
+      setCloudSyncError(e?.message || e?.code || 'Failed to publish to Cloud Firestore');
+      throw new Error(formatFirestoreError(e, 'publish'));
     }
   };
 
@@ -238,18 +277,25 @@ export function ProductProvider({ children }) {
       updatedAt: new Date().toISOString()
     });
 
-    setProducts((prev) => prev.map((item) => (item.id === id ? merged : item)));
+    const images = await persistImages(id, merged.images);
+    const published = { ...merged, images };
+    setProducts((prev) => prev.map((item) => (item.id === id ? published : item)));
+
+    const payloadBytes = JSON.stringify(published).length;
+    if (payloadBytes > 950000) {
+      throw new Error('Product images are too large for a single cloud record. Please upload fewer photos or paste image URLs.');
+    }
 
     try {
-      const images = await persistImages(id, merged.images);
-      const published = { ...merged, images };
       await setDoc(doc(db, COLLECTION, id), published);
-      setProducts((prev) => prev.map((item) => (item.id === id ? published : item)));
+      setCloudSyncStatus('connected');
+      setCloudSyncError(null);
+      return published;
     } catch (e) {
       console.error('Failed to update product:', e);
-      throw new Error(
-        'Update saved on this device only. Enable Cloud Firestore and Storage in Firebase so customers see the change.'
-      );
+      setCloudSyncStatus('error');
+      setCloudSyncError(e?.message || e?.code || 'Failed to update in Cloud Firestore');
+      throw new Error(formatFirestoreError(e, 'update'));
     }
   };
 
@@ -260,9 +306,13 @@ export function ProductProvider({ children }) {
     }
     try {
       await deleteDoc(doc(db, COLLECTION, id));
+      setCloudSyncStatus('connected');
+      setCloudSyncError(null);
     } catch (e) {
       console.error('Failed to delete product in cloud:', e);
-      throw new Error('Could not delete this product for all customers. Check Firebase permissions.');
+      setCloudSyncStatus('error');
+      setCloudSyncError(e?.message || e?.code || 'Failed to delete from Cloud Firestore');
+      throw new Error('Could not delete this product for all customers. Check Cloud Firestore permissions.');
     }
   };
 
@@ -283,9 +333,31 @@ export function ProductProvider({ children }) {
         batch.set(doc(db, COLLECTION, p.id), toFirestoreProduct(p));
       });
       await batch.commit();
+      setCloudSyncStatus('connected');
+      setCloudSyncError(null);
     } catch (e) {
       console.error('Failed to reset cloud catalog:', e);
-      throw new Error('Could not reset the catalog for all customers. Check Firebase permissions.');
+      setCloudSyncStatus('error');
+      setCloudSyncError(e?.message || e?.code || 'Failed to reset Cloud Firestore catalog');
+      throw new Error('Could not reset the catalog for all customers. Check Cloud Firestore permissions.');
+    }
+  };
+
+  const syncLocalCatalogToCloud = async () => {
+    try {
+      const batch = writeBatch(db);
+      for (const p of products) {
+        const images = await persistImages(p.id, p.images || ['/logo.jpeg']);
+        batch.set(doc(db, COLLECTION, p.id), toFirestoreProduct({ ...p, images }));
+      }
+      await batch.commit();
+      setCloudSyncStatus('connected');
+      setCloudSyncError(null);
+      return products.length;
+    } catch (e) {
+      setCloudSyncStatus('error');
+      setCloudSyncError(e?.message || e?.code || 'Cloud Firestore sync failed');
+      throw new Error(formatFirestoreError(e, 'sync'));
     }
   };
 
@@ -313,10 +385,13 @@ export function ProductProvider({ children }) {
     products,
     categories,
     catalogReady,
+    cloudSyncStatus,
+    cloudSyncError,
     addProduct,
     updateProduct,
     deleteProduct,
     resetToDefaultProducts,
+    syncLocalCatalogToCloud,
     selectedProduct,
     openProductDetail,
     closeProductDetail,

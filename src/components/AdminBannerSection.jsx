@@ -14,6 +14,7 @@ import {
 import { useOffers } from '../context/OfferContext';
 import { useProducts } from '../context/ProductContext';
 import { useToast } from './Toast';
+import { compressImageFile } from '../utils/imageUtils';
 
 export default function AdminBannerSection({ onClose }) {
   const { allOffers, addOffer, updateOffer, deleteOffer, toggleOfferActive, resetDefaultOffers } =
@@ -72,22 +73,23 @@ export default function AdminBannerSection({ onClose }) {
     setViewMode('form');
   };
 
-  const handleImageUpload = (e) => {
+  const handleImageUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
     if (!file.type.startsWith('image/')) {
       addToast('Please select a valid image file', 'error');
       return;
     }
-    if (file.size > 8 * 1024 * 1024) {
-      addToast('Banner image must be under 8MB', 'error');
+    if (file.size > 12 * 1024 * 1024) {
+      addToast('Banner image must be under 12MB', 'error');
       return;
     }
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      setImageUrl(ev.target.result);
-    };
-    reader.readAsDataURL(file);
+    try {
+      const compressed = await compressImageFile(file, 1280, 0.78);
+      setImageUrl(compressed);
+    } catch (err) {
+      addToast('Could not process banner image', 'error');
+    }
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 

@@ -16,21 +16,29 @@ import {
   Layers,
   ArrowLeft,
   ShieldCheck,
-  Megaphone
+  Megaphone,
+  Cloud,
+  CloudOff,
+  RefreshCw,
+  Loader2
 } from 'lucide-react';
 import { useProducts } from '../context/ProductContext';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from './Toast';
+import { compressImageFile } from '../utils/imageUtils';
 import AdminBannerSection from './AdminBannerSection';
 
 export default function AdminProductModal() {
   const {
     products,
     categories,
+    cloudSyncStatus,
+    cloudSyncError,
     addProduct,
     updateProduct,
     deleteProduct,
     resetToDefaultProducts,
+    syncLocalCatalogToCloud,
     isAdminOpen,
     adminEditingProduct,
     adminSection,
@@ -62,6 +70,8 @@ export default function AdminProductModal() {
   const [rating, setRating] = useState('4.9');
   const [sizesInput, setSizesInput] = useState('Standard');
   const [errors, setErrors] = useState({});
+  const [isSaving, setIsSaving] = useState(false);
+  const [isSyncingCloud, setIsSyncingCloud] = useState(false);
 
   const fileInputRef = useRef(null);
 
@@ -126,28 +136,28 @@ export default function AdminProductModal() {
     setActiveTab('form');
   };
 
-  const handleFileUpload = (e) => {
+  const handleFileUpload = async (e) => {
     const files = Array.from(e.target.files || []);
     if (files.length === 0) return;
 
-    files.forEach((file) => {
+    for (const file of files) {
       if (!file.type.startsWith('image/')) {
         addToast(`File "${file.name}" is not an image`, 'error');
-        return;
+        continue;
       }
 
-      if (file.size > 8 * 1024 * 1024) {
-        addToast(`Image "${file.name}" exceeds 8MB limit`, 'error');
-        return;
+      if (file.size > 12 * 1024 * 1024) {
+        addToast(`Image "${file.name}" exceeds 12MB limit`, 'error');
+        continue;
       }
 
-      const reader = new FileReader();
-      reader.onload = (loadEvt) => {
-        const resultUrl = loadEvt.target.result;
-        setImages((prev) => [...prev, resultUrl]);
-      };
-      reader.readAsDataURL(file);
-    });
+      try {
+        const compressedUrl = await compressImageFile(file, 760, 0.72);
+        setImages((prev) => [...prev, compressedUrl]);
+      } catch (err) {
+        addToast(`Could not process "${file.name}"`, 'error');
+      }
+    }
 
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
@@ -240,6 +250,7 @@ export default function AdminProductModal() {
     };
 
     try {
+      setIsSaving(true);
       if (editingId) {
         await updateProduct(editingId, productPayload);
         addToast(`"${productPayload.name}" updated for all customers!`, 'success');
@@ -250,6 +261,21 @@ export default function AdminProductModal() {
       resetForm();
     } catch (err) {
       addToast(err.message || 'Could not publish product for customers', 'error');
+      resetForm();
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleManualCloudSync = async () => {
+    try {
+      setIsSyncingCloud(true);
+      const count = await syncLocalCatalogToCloud();
+      addToast(`Synced all ${count} products to cloud for all customers!`, 'success');
+    } catch (err) {
+      addToast(err.message || 'Cloud sync failed', 'error');
+    } finally {
+      setIsSyncingCloud(false);
     }
   };
 
@@ -354,6 +380,45 @@ export default function AdminProductModal() {
               <X size={22} />
             </button>
           </div>
+        </div>
+
+        {/* CLOUD SYNC STATUS BAR */}
+        <div className={`cloud-sync-banner ${cloudSyncStatus}`}>
+          <div className="cloud-sync-info">
+            {cloudSyncStatus === 'connected' ? (
+              <>
+                <Cloud size={16} />
+                <span>
+                  <strong>Cloud Live Sync Active:</strong> New & updated products publish to all customers automatically.
+                </span>
+              </>
+            ) : cloudSyncStatus === 'error' ? (
+              <>
+                <CloudOff size={16} />
+                <span>
+                  <strong>Local Device Only (Cloud Sync Blocked):</strong>{' '}
+                  {cloudSyncError?.includes('Permission denied') || cloudSyncError?.includes('permission-denied')
+                    ? 'Enable Cloud Firestore (Start in test mode) in Firebase Console → project rrv-login so all customers can see your new products.'
+                    : cloudSyncError || 'Cloud Firestore is unreachable. Check Firebase Console (rrv-login).'}
+                </span>
+              </>
+            ) : (
+              <>
+                <Loader2 size={16} className="spin" />
+                <span>Connecting to Cloud Catalog...</span>
+              </>
+            )}
+          </div>
+          <button
+            type="button"
+            className="btn-cloud-sync-retry"
+            onClick={handleManualCloudSync}
+            disabled={isSyncingCloud}
+            title="Push local catalog products to Cloud Firestore"
+          >
+            <RefreshCw size={14} className={isSyncingCloud ? 'spin' : ''} />
+            <span>{isSyncingCloud ? 'Syncing...' : 'Sync to Cloud'}</span>
+          </button>
         </div>
 
         {/* SECTION: ADVERTISING BANNERS */}
@@ -830,9 +895,15 @@ export default function AdminProductModal() {
               >
                 Cancel
               </button>
-              <button type="submit" className="btn-admin-save">
-                <CheckCircle2 size={18} />
-                <span>{editingId ? 'Update Product' : 'Save & Publish Product'}</span>
+              <button type="submit" className="btn-admin-save" disabled={isSaving}>
+                {isSaving ? <Loader2 size={18} className="spin" /> : <CheckCircle2 size={18} />}
+                <span>
+                  {isSaving
+                    ? 'Saving...'
+                    : editingId
+                    ? 'Update Product'
+                    : 'Save & Publish Product'}
+                </span>
               </button>
             </div>
           </form>

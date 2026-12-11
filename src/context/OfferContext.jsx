@@ -10,11 +10,13 @@ import {
 } from 'firebase/firestore';
 import { ref, uploadString, getDownloadURL } from 'firebase/storage';
 import { db, storage } from '../firebase';
+import { compressDataUrl } from '../utils/imageUtils';
 
 const OfferContext = createContext();
 
 const STORAGE_KEY = 'rrv_offers_v1';
 const COLLECTION = 'offers';
+const STORAGE_UPLOAD_TIMEOUT_MS = 4500;
 
 export const DEFAULT_OFFERS = [
   {
@@ -71,9 +73,20 @@ function normalizeOffer(offer, index = 0) {
 
 async function persistBannerImage(offerId, imageUrl) {
   if (typeof imageUrl === 'string' && imageUrl.startsWith('data:')) {
-    const storageRef = ref(storage, `banners/${offerId}-${Date.now()}`);
-    await uploadString(storageRef, imageUrl, 'data_url');
-    return await getDownloadURL(storageRef);
+    const compressed = await compressDataUrl(imageUrl, 1280, 0.78);
+    try {
+      const storageRef = ref(storage, `banners/${offerId}-${Date.now()}`);
+      const uploadPromise = uploadString(storageRef, compressed, 'data_url').then(() =>
+        getDownloadURL(storageRef)
+      );
+      const timeoutPromise = new Promise((_, reject) =>
+        setTimeout(() => reject(new Error('Storage upload timed out')), STORAGE_UPLOAD_TIMEOUT_MS)
+      );
+      return await Promise.race([uploadPromise, timeoutPromise]);
+    } catch (e) {
+      console.warn('Firebase Storage unavailable for banner, using compressed image fallback:', e?.message || e);
+      return compressed;
+    }
   }
   return imageUrl;
 }

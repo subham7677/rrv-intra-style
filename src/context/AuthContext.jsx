@@ -101,9 +101,13 @@ export function AuthProvider({ children }) {
           await signInWithEmailAndPassword(auth, trimmedEmail, password);
         } catch (e) {
           try {
-            await createUserWithEmailAndPassword(auth, trimmedEmail, password);
-          } catch (createErr) {
-            // Firebase sync fallback
+            await signInWithEmailAndPassword(auth, trimmedEmail, DEFAULT_OWNER_PIN);
+          } catch (pinSignInErr) {
+            try {
+              await createUserWithEmailAndPassword(auth, trimmedEmail, DEFAULT_OWNER_PIN);
+            } catch (createErr) {
+              // Firebase sync fallback
+            }
           }
         }
 
